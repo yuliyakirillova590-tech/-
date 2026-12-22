@@ -81,6 +81,25 @@
     .panel { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: clamp(20px, 4vw, 36px); }
     .panel h2 { margin: 6px 0 6px; font-size: clamp(25px, 4vw, 38px); }
     .panel-desc { color: var(--muted); margin-bottom: 24px; }
+    .study-intro { max-width: 760px; }
+    .study-layout { display: grid; gap: 16px; max-width: 900px; margin: 28px auto; }
+    .study-card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; box-shadow: var(--shadow); }
+    .study-card h2 { margin: 0 0 10px; font-size: 23px; }
+    .study-card h3 { margin: 18px 0 8px; font-size: 17px; }
+    .study-card p, .study-card li { color: #48534f; line-height: 1.6; }
+    .study-card p { margin: 8px 0; }
+    .study-card ul, .study-card ol { padding-left: 22px; margin: 10px 0; }
+    .study-card li + li { margin-top: 6px; }
+    .study-card a { color: var(--green); font-weight: 700; }
+    .study-callout { background: #edf2e4; border-left: 4px solid var(--green); padding: 12px 15px; border-radius: 0 10px 10px 0; margin-top: 12px; }
+    .study-terms { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 20px; }
+    .study-terms p { margin: 0; }
+    .study-confirm { display: flex; align-items: flex-start; gap: 10px; font-weight: 750; line-height: 1.45; }
+    .study-confirm input { margin-top: 4px; accent-color: var(--green); }
+    .study-footer { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 22px; }
+    .text-link { color: var(--green); font-weight: 800; border: 0; background: transparent; padding: 10px 0; text-decoration: underline; text-underline-offset: 3px; }
+    .sources { font-size: 14px; }
+    .sources li { overflow-wrap: anywhere; }
     .step { padding: 20px; border: 1px solid var(--line); border-radius: 18px; margin-top: 14px; }
     .step-question { font-weight: 800; margin: 0 0 14px; line-height: 1.35; }
     .bucket-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -133,6 +152,7 @@
       .progress-track { width: 80px; }
       .bucket-grid { grid-template-columns: 1fr; }
       .sim-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .study-terms { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -169,10 +189,120 @@
 
     function home() {
       state.team = null; state.role = null; save();
+      if (!state.materialRead) { studyMaterial(); return; }
+      teamSelection();
+    }
+
+    function studyMaterial() {
+      app.innerHTML = `
+        <div class="study-intro">
+          <div class="eyebrow">Сначала изучи материал</div>
+          <h1>Как лента влияет на нас</h1>
+          <p class="lede">Прочитай короткую памятку перед расследованием. Она поможет понять, как работают рекомендации, распознавать эмоциональные приёмы и выбирать безопасные действия.</p>
+        </div>
+        <div class="study-layout">
+          <article class="study-card">
+            <div class="eyebrow">01 · Под капотом</div>
+            <h2>Как работает рекомендательная лента</h2>
+            <p>Платформа может учитывать сигналы: что человек смотрит, ищет, лайкает, скрывает, на что подписывается и сколько времени проводит с материалом. Некоторые действия видны самому пользователю, другие данные могут собираться автоматически — например, сведения об устройстве или приблизительном местоположении, если приложение их получает.</p>
+            <p>По сигналам система оценивает, какие темы могут заинтересовать человека, и подбирает публикации. Если пользователь задерживается на теме или реагирует на неё, похожего контента может стать больше. Так формируется обратная связь: <strong>действие → сигнал → подбор → новая лента → следующая реакция</strong>.</p>
+            <div class="study-callout">Рекомендация — не полная картина мира и не обязательно точный вывод о человеке. Это подборка, сформированная по сигналам и правилам конкретной платформы.</div>
+          </article>
+
+          <article class="study-card">
+            <div class="eyebrow">02 · Эмоциональный крючок</div>
+            <h2>Почему хочется нажать или переслать</h2>
+            <p>Контент может привлекать внимание через срочность, страх, гнев, зависть, любопытство или сравнение с другими. Капслок, слова «срочно», «все скрывают», «только сегодня» и просьба «перешли всем» подталкивают к быстрой реакции.</p>
+            <p>Сильная эмоция сама по себе не доказывает, что сообщение ложное. Но это хороший повод остановиться: прочитать содержание, проверить источник и решить, стоит ли делиться.</p>
+            <h3>Фейк и дезинформация — не одно и то же</h3>
+            <p><strong>Фейком</strong> обычно называют недостоверное сообщение, которое выдают за настоящее. <strong>Дезинформация</strong> — информация, намеренно искажённая для введения в заблуждение. Ошибка, распространённая без умысла, не становится автоматически дезинформацией.</p>
+            <div class="study-callout">Алгоритм может усиливать то, на что люди активнее реагируют, но ответственность за проверку и бережное общение остаётся у людей и платформ.</div>
+          </article>
+
+          <article class="study-card">
+            <div class="eyebrow">03 · До репоста</div>
+            <h2>Пять шагов проверки сообщения</h2>
+            <ol>
+              <li><strong>Остановись.</strong> Не пересылай сообщение, пока не проверил его.</li>
+              <li><strong>Проверь автора и дату.</strong> Кто опубликовал сообщение и когда?</li>
+              <li><strong>Найди первоисточник.</strong> Ищи исходное объявление, документ, заявление или запись, а не только скриншот и пересказ.</li>
+              <li><strong>Сверь подтверждения.</strong> Есть ли независимые надёжные источники? Не используется ли старое фото или материал вне контекста?</li>
+              <li><strong>Реши, делиться ли.</strong> Если сомнения остались, не распространяй утверждение как факт.</li>
+            </ol>
+            <p>Количество лайков, уверенный тон и эмоциональный заголовок не подтверждают достоверность.</p>
+          </article>
+
+          <article class="study-card">
+            <div class="eyebrow">04 · Настроение и пауза</div>
+            <h2>Замечай своё состояние</h2>
+            <p>Один и тот же контент по-разному влияет на разных людей. Полезно замечать, как ты себя чувствуешь до и после просмотра и мешает ли лента сну, учёбе, отдыху или общению. Это наблюдение, а не диагноз: на настроение влияет много факторов.</p>
+            <p>Если стало некомфортно, можно закрыть приложение, отключить лишние уведомления, выбрать другую тему, заняться чем-то вне экрана или поговорить с человеком, которому доверяешь. Пауза — это выбор, а не наказание.</p>
+            <h3>Что показало исследование PNAS</h3>
+            <p>В исследовании 2014 года исследователи изменили новостные ленты у 689&nbsp;003 пользователей на неделю: одним показывали меньше позитивных, другим — меньше негативных публикаций. Затем анализировали эмоциональную окраску слов в публикациях участников. Результат показывает возможную связь между содержанием ленты и выражением эмоций в постах, но не означает, что лента одинаково влияет на каждого человека. Позднее журнал поднял вопросы об информированном согласии и возможности отказаться от участия.</p>
+          </article>
+
+          <article class="study-card">
+            <div class="eyebrow">05 · Данные и права</div>
+            <h2>Как защищать себя в приложениях</h2>
+            <p>Персональные данные — сведения, которые относятся к человеку или позволяют определить его. Береги пароли и коды подтверждения, не публикуй чужие личные сведения без разрешения и проверяй настройки приватности.</p>
+            <p>В учебном материале рассматривается статья 10.2-2 Федерального закона № 149-ФЗ о рекомендательных технологиях. Она связана с обязанностью платформ раскрывать правила применения рекомендаций: какие данные и методы используются, а также уведомлять о применении таких технологий. Перед реальным обращением всегда проверь актуальную редакцию закона и правила конкретного сервиса.</p>
+            <ul>
+              <li>Ищи в приложении настройки рекомендаций, приватности и уведомлений.</li>
+              <li>Используй функции «Не интересно», скрытия или жалобы, если они доступны.</li>
+              <li>При проблеме сначала сохрани ссылку и нужные сведения, затем воспользуйся официальной справкой или каналом обращения сервиса.</li>
+              <li>Не передавай никому пароль и код подтверждения. Не показывай личную ленту, если не хочешь.</li>
+            </ul>
+          </article>
+
+          <article class="study-card">
+            <div class="eyebrow">Короткий словарь</div>
+            <h2>Запомни ключевые слова</h2>
+            <div class="study-terms">
+              <p><strong>Рекомендации:</strong> подбор и порядок контента, который платформа показывает пользователю.</p>
+              <p><strong>Персонализация:</strong> настройка контента под предполагаемые интересы человека.</p>
+              <p><strong>Вовлечённость:</strong> реакции на контент — просмотры, клики, лайки, репосты и время просмотра.</p>
+              <p><strong>Кликбейт:</strong> заголовок, рассчитанный прежде всего на клик и сильную реакцию.</p>
+              <p><strong>Первоисточник:</strong> исходный документ, объявление или сообщение, на которое ссылаются пересказы.</p>
+              <p><strong>Цифровая гигиена:</strong> привычки и настройки, помогающие бережно пользоваться цифровой средой.</p>
+            </div>
+          </article>
+
+          <article class="study-card sources">
+            <div class="eyebrow">Для проверки и чтения</div>
+            <h2>Источники</h2>
+            <ul>
+              <li><a href="https://www.consultant.ru/document/cons_doc_LAW_61798/" target="_blank" rel="noopener noreferrer">Федеральный закон № 149-ФЗ, статья 10.2-2</a></li>
+              <li><a href="https://pubmed.ncbi.nlm.nih.gov/24889601/" target="_blank" rel="noopener noreferrer">Kramer, Guillory, Hancock. Исследование эмоциональной окраски ленты, PNAS (2014)</a></li>
+              <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4115552/" target="_blank" rel="noopener noreferrer">Редакционное предупреждение PNAS к исследованию</a></li>
+              <li><a href="https://www.comnews.ru/content/229217/2023-10-04/2023-w40/1009/vkontakte-wildberries-sbermarket-raskryli-rekomendatelnye-algoritmy" target="_blank" rel="noopener noreferrer">ComNews: платформы раскрывают рекомендательные алгоритмы</a></li>
+              <li><a href="https://secrets.tbank.ru/novosti/marketpleysy-raskryvayut-svoi-algoritmy/" target="_blank" rel="noopener noreferrer">Т-Банк: о сигналах рекомендательных систем</a></li>
+            </ul>
+            <p>Ссылки и правовые правила могут меняться. Проверяй дату материала и обращайся к первоисточнику.</p>
+          </article>
+
+          <div class="study-card">
+            <label class="study-confirm"><input type="checkbox" id="materialConfirm"><span>Я прочитал(а) учебный материал и готов(а) перейти к заданиям.</span></label>
+            <div class="study-footer"><button class="btn" id="startQuest" disabled>Перейти к выбору команды</button></div>
+          </div>
+        </div>`;
+      const confirm = document.getElementById("materialConfirm");
+      const start = document.getElementById("startQuest");
+      confirm.onchange = () => { start.disabled = !confirm.checked; };
+      start.onclick = () => {
+        state.materialRead = true;
+        save();
+        teamSelection();
+      };
+      updateProgress();
+    }
+
+    function teamSelection() {
+      state.team = null; state.role = null; save();
       app.innerHTML = `
         <div class="eyebrow">Веб-квест для команд</div>
         <h1>Лента знает, что ты чувствуешь</h1>
         <p class="lede">Разберите данные и алгоритмы изнутри: соберите доказательства, поработайте с ролями и подготовьте итоговый продукт команды.</p>
+        <button class="text-link" id="studyAgain">↗ Вернуться к учебному материалу</button>
         <div class="grid">
           ${window.TEAMS.map((team,i) => `
             <button class="team-card" data-team="${i}" ${team.tasks ? "" : "disabled"}>
@@ -184,6 +314,7 @@
       document.querySelectorAll("[data-team]").forEach(b => b.addEventListener("click", () => {
         state.team = Number(b.dataset.team); state.role = null; state.task = 0; save(); roles();
       }));
+      document.getElementById("studyAgain").onclick = studyMaterial;
       updateProgress();
     }
 
