@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2319211f'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='38' fill='%23d8ef66'%3EF%3C/text%3E%3C/svg%3E">
+  <title>Фильтр — лента знает, что ты чувствуешь</title>
+  <style>
+    :root {
+      --ink: #19211f;
+      --muted: #68736f;
+      --paper: #f4f1e8;
+      --card: #fffdf7;
+      --line: #d8d4c8;
+      --green: #2f7359;
+      --lime: #d8ef66;
+      --orange: #e58b50;
+      --red: #b64b45;
+      --shadow: 0 16px 40px rgba(35, 49, 44, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(216,239,102,.36), transparent 22rem),
+        linear-gradient(135deg, #f7f4eb 0%, #eef1e6 100%);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    header {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(25,33,31,.10);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 850; }
+    .brand-mark {
+      width: 38px; height: 38px; display: grid; place-items: center;
+      border-radius: 50%; background: var(--ink); color: var(--lime);
+      font-size: 20px;
+    }
+    .progress { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+    .progress-track { width: 140px; height: 7px; background: #dedfd5; border-radius: 999px; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0; background: var(--green); transition: width .25s; }
+    main { padding: 42px 0 64px; }
+    .eyebrow { color: var(--green); font-weight: 800; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
+    h1 { margin: 8px 0 12px; font-size: clamp(38px, 7vw, 74px); line-height: .96; max-width: 900px; letter-spacing: -.055em; }
+    .lede { max-width: 680px; color: var(--muted); font-size: 18px; line-height: 1.55; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
+    .team-card {
+      min-height: 170px; text-align: left; border: 1px solid var(--line);
+      border-radius: 22px; padding: 24px; background: var(--card); color: var(--ink);
+      box-shadow: var(--shadow); transition: transform .18s, border-color .18s;
+    }
+    .team-card:not(:disabled):hover { transform: translateY(-3px); border-color: var(--green); }
+    .team-card:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
+    .team-card h3 { margin: 8px 0 10px; font-size: 24px; }
+    .team-card p { margin: 0; color: var(--muted); line-height: 1.45; }
+    .tag { display: inline-block; padding: 6px 9px; border-radius: 999px; background: #edf0e2; color: var(--green); font-size: 12px; font-weight: 800; }
+    .back { border: 0; background: transparent; color: var(--muted); padding: 8px 0; }
+    .roles { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin-top: 24px; }
+    .role-card { border: 1px solid var(--line); background: var(--card); border-radius: 18px; padding: 16px; min-height: 150px; text-align: left; }
+    .role-card strong { display: block; margin-bottom: 8px; }
+    .role-card span { color: var(--muted); line-height: 1.35; font-size: 14px; }
+    .role-card:hover { border-color: var(--green); }
+    .workspace { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 18px; }
+    .sidebar { border-right: 1px solid var(--line); padding-right: 18px; }
+    .station { margin-bottom: 14px; }
+    .station-name { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .task-link {
+      width: 100%; border: 0; border-radius: 12px; background: transparent;
+      text-align: left; padding: 10px 12px; color: var(--ink); display: flex; gap: 8px;
+    }
+    .task-link.active { background: var(--lime); font-weight: 800; }
+    .task-link.done::after { content: "✓"; margin-left: auto; color: var(--green); }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: clamp(20px, 4vw, 36px); }
+    .panel h2 { margin: 6px 0 6px; font-size: clamp(25px, 4vw, 38px); }
+    .panel-desc { color: var(--muted); margin-bottom: 24px; }
+    .step { padding: 20px; border: 1px solid var(--line); border-radius: 18px; margin-top: 14px; }
+    .step-question { font-weight: 800; margin: 0 0 14px; line-height: 1.35; }
+    .bucket-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .bucket { min-height: 180px; border: 2px dashed #c6cbbd; border-radius: 14px; padding: 12px; }
+    .bucket h4 { margin: 0 0 10px; }
+    .card-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .word-card { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 11px; }
+    .word-card.selected { outline: 3px solid var(--lime); border-color: var(--green); }
+    .word-card.assigned { opacity: .5; }
+    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      border: 0; border-radius: 11px; background: var(--ink); color: white;
+      padding: 11px 15px; font-weight: 800;
+    }
+    .btn.secondary { background: #e8e9df; color: var(--ink); }
+    .btn.check { background: var(--green); }
+    textarea, input[type="text"], select {
+      width: 100%; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; color: var(--ink); padding: 10px 12px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .order-list { display: grid; gap: 8px; }
+    .order-row { display: grid; grid-template-columns: 34px minmax(0,1fr) 70px; gap: 8px; align-items: center; }
+    .order-num { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #e8e9df; }
+    .icon-btn { border: 1px solid var(--line); border-radius: 8px; background: white; height: 34px; }
+    .options { display: grid; gap: 8px; }
+    .option { display: flex; gap: 9px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+    .slider-row { display: grid; grid-template-columns: 110px minmax(0,1fr) 44px; gap: 10px; align-items: center; margin: 12px 0; }
+    input[type="range"] { accent-color: var(--green); }
+    .fill-row { line-height: 2.5; }
+    .fill-row select { width: auto; min-width: 180px; display: inline-block; margin: 0 5px; }
+    .feedback { margin-top: 12px; border-radius: 10px; padding: 10px 12px; display: none; }
+    .feedback.ok { display: block; background: #e8f4e9; color: #24583d; }
+    .feedback.try { display: block; background: #fff1df; color: #82501e; }
+    .step-actions { display: flex; justify-content: space-between; margin-top: 20px; }
+    .match-row { display: grid; grid-template-columns: 1fr 34px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .match-row select { width: 100%; }
+    .sim-grid { display: grid; grid-template-columns repeat(3, minmax(0,1fr)); gap: 8px; }
+    .post { position: relative; }
+    .post input { position: absolute; opacity: 0; }
+    .post label { display: block; min-height: 88px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; }
+    .post input:checked + label { background: var(--lime); border-color: var(--green); }
+    .post small { display: block; color: var(--muted); margin-top: 7px; }
+    .report { white-space: pre-wrap; background: #202724; color: #edf1e8; padding: 18px; border-radius: 14px; max-height: 340px; overflow: auto; }
+    .hidden { display: none !important; }
+    @media (max-width: 800px) {
+      .grid, .workspace { grid-template-columns: 1fr; }
+      .roles { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 12px; }
+      .progress-track { width: 80px; }
+      .bucket-grid { grid-template-columns: 1fr; }
+      .sim-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><span class="brand-mark">F</span><span>ФИЛЬТР</span></div>
+      <div class="progress"><span id="progressText">0 / 0</span><div class="progress-track"><div class="progress-bar" id="progressBar"></div></div></div>
+    </header>
+    <main id="app"></main>
+  </div>
+  <script src="tasks.js"></script>
+  <script>
+    const app = document.getElementById("app");
+    const progressText = document.getElementById("progressText");
+    const progressBar = document.getElementById("progressBar");
+    const state = { team: null, role: null, task: 0, answers: {}, checked: {} };
+    const saved = localStorage.getItem("filtr-quest");
+    if (saved) Object.assign(state, JSON.parse(saved));
+
+    function save() { localStorage.setItem("filtr-quest", JSON.stringify(state)); }
+    function esc(v) { const el = document.createElement("span"); el.textContent = v ?? ""; return el.innerHTML; }
+    function answerId(role, task, step) { return `${role}-${task}-${step}`; }
+
+    function updateProgress() {
+      const team = state.team !== null ? window.TEAMS[state.team] : null;
+      if (!team || !team.tasks) { progressText.textContent = "0 / 0"; progressBar.style.width = "0"; return; }
+      const ids = [];
+      team.tasks[state.role]?.forEach((task, ti) => task.s.forEach((_, si) => ids.push(answerId(state.role, ti, si))));
+      const done = ids.filter(id => state.checked[id]).length;
+      progressText.textContent = `${done} / ${ids.length}`;
+      progressBar.style.width = `${ids.length ? done / ids.length * 100 : 0}%`;
+    }
+
+    function home() {
+      state.team = null; state.role = null; save();
+      app.innerHTML = `
+        <div class="eyebrow">Веб-квест для команд</div>
+        <h1>Лента знает, что ты чувствуешь</h1>
+        <p class="lede">Разберите данные и алгоритмы изнутри: соберите доказательства, поработайте с ролями и подготовьте итоговый продукт команды.</p>
+        <div class="grid">
+          ${window.TEAMS.map((team,i) => `
+            <button class="team-card" data-team="${i}" ${team.tasks ? "" : "disabled"}>
+              <span class="tag">${team.tasks ? "Доступно" : "Скоро"}</span>
+              <h3>${esc(team.n)}</h3>
+              <p>${esc(team.q)}</p>
+            </button>`).join("")}
+        </div>`;
+      document.querySelectorAll("[data-team]").forEach(b => b.addEventListener("click", () => {
+        state.team = Number(b.dataset.team); state.role = null; state.task = 0; save(); roles();
+      }));
+      updateProgress();
+    }
+
+    function roles() {
+      const team = window.TEAMS[state.team];
+      app.innerHTML = `
+        <button class="back" id="back">← Все команды</button>
+        <div class="eyebrow">${esc(team.n)}</div>
+        <h1 style="font-size:clamp(34px,6vw,58px)">${esc(team.p)}</h1>
+        <p class="lede">${esc(team.q)}</p>
+        <div class="roles">
+          ${window.ROLES.map((r,i) => `<button class="role-card" data-role="${i}"><strong>${esc(r[0])}</strong><span>${esc(r[1])}</span></button>`).join("")}
+        </div>`;
+      document.getElementById("back").onclick = home;
+      document.querySelectorAll("[data-role]").forEach(b => b.onclick = () => {
+        state.role = Number(b.dataset.role); state.task = 0; save(); workspace();
+      });
+      updateProgress();
+    }
+
+    function workspace() {
+      const team = window.TEAMS[state.team];
+      const roleTasks = team.tasks[state.role];
+      app.innerHTML = `
+        <button class="back" id="back">← К выбору роли</button>
+        <div class="workspace">
+          <aside class="sidebar">
+            ${window.STATIONS.map((station,si) => `
+              <div class="station">
+                <div class="station-name">${esc(station)}</div>
+                ${roleTasks.map((task,i) => i === si ? `<button class="task-link ${i === state.task ? "active" : ""}" data-task="${i}">${i + 1}. ${esc(task.t)}</button>` : "").join("")}
+              </div>`).join("")}
+            <button class="task-link" id="reportBtn">Итоговый отчёт</button>
+          </aside>
+          <section class="panel" id="panel"></section>
+        </div>`;
+      document.getElementById("back").onclick = roles;
+      document.querySelectorAll("[data-task]").forEach(b => b.onclick = () => { state.task = Number(b.dataset.task); save(); workspace(); });
+      document.getElementById("reportBtn").onclick = report;
+      renderTask();
+      updateTaskDone();
+      updateProgress();
+    }
+
+    function renderTask() {
+      const team = window.TEAMS[state.team];
+      const task = team.tasks[state.role][state.task];
+      const panel = document.getElementById("panel");
+      panel.innerHTML = `<div class="eyebrow">Задание ${state.task + 1} · ${esc(window.ROLES[state.role][0])}</div>
+        <h2>${esc(task.t)}</h2><p class="panel-desc">${esc(task.d)}</p>
+        <div id="steps">${task.s.map((step,i) => renderStep(step,i)).join("")}</div>
+        <div class="step-actions"><button class="btn secondary" id="prevTask"${state.task === 0 ? ' disabled' : ''}>Назад</button><button class="btn" id="nextTask">${state.task === team.tasks[state.role].length - 1 ? "К отчёту" : "Следующее"}</button></div>`;
+      bindStepControls(task);
+      document.getElementById("prevTask").onclick = () => { if (state.task > 0) { state.task--; save(); workspace(); } };
+      document.getElementById("nextTask").onclick = () => {
+        if (state.task < team.tasks[state.role].length - 1) { state.task++; save(); workspace(); }
+        else report();
+      };
+    }
+
+    function renderStep(step, si) {
+      const id = answerId(state.role, state.task, si);
+      if (step.k === "open") return `<div class="step"><p class="step-question">${esc(step.q)}</p><textarea data-id="${id}" data-open="${step.w}" placeholder="Напишите ответ…">${esc(state.answers[id] || "")}</textarea></div>`;
+      if (step.k === "sort") return renderSort(step,id);
+      if (step.k === "order") return renderOrder(step,id);
+      if (step.k === "fill") return renderFill(step,id);
+      if (step.k === "tf") return renderTF(step,id);
+      if (step.k === "slider") return renderSlider(step,id);
+      if (step.k === "sim") return renderSim(step,id);
+      if (step.k === "mc") return renderMC(step,id);
+      if (step.k === "match") return renderMatch(step,id);
+      if (step.k === "pick") return renderPick(step,id);
+      return "";
+    }
+
+    function renderSort(step,id) {
+      const a = state.answers[id]?.buckets;
+      const selected = a ? [] : [];
+      return `<div class="step"><p class="step-question">${esc(step.q)}</p><div class="card-list" id="${id}-cards">${step.cards.map((c,i) => `<button class="word-card" data-card="${i}" data-id="${id}">${esc(c)}</button>`).join("")}</div>
+        <div class="bucket-grid">${step.b.map((b,i) => `<div class="bucket" data-bucket="${i}" data-id="${id}"><h4>${esc(b)}</h4><div class="bucket-items"></div></div>`).join("")}</div>
+        <div class="controls" style="margin-top:12px"><button class="btn check" data-check="${id}">Проверить</button></div><div class="feedback" id="${id}-fb"></div></div>`;
+    }
+
+    function renderOrder(step,id) {
+      const arr = state.answers[id]?.items || step.i.map((v,i) => ({v,i})).sort(() => Math.random() - .5).map(x => x.v);
+      return `<div class="step"><p class="step-question">${esc(step.q)}</p><div class="order-list" data-id="${id}">${arr.map((v,i) => `<div class="order-row" data-value="${esc(v)}"><span class="order-num">${i+1}</span><span>${esc(v)}</span><span><button class="icon-btn" data-up="${i}">▲</button> <button class="icon-btn" data-down="${i}">▼</button></span></div>`).join("")}</div>
+        <div class="controls" style="margin-top:12px"><button class="btn check" data-check="${id}">Проверить</button></div><div class="feedback" id="${id}-fb"></div></div>`;
+    }
+
+    function renderFill(step,id) {
+      const vals = state.answers[id]?.values || step.o.map(() => "");
+      let n = 0;
+      const text = step.t.replace(/\{(\d)\}/g, (_,idx) => `<select data-fill="${idx}" data-id="${id}"><option value="">Выберите…</option>${step.o[Number(idx)].map(x => `<option${vals[Number(idx)] === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`);
+      return `<div class="step"><p class="step-question">${esc(step.q)}</p><div class="fill-row">${text}</div><div class="controls" style="margin-top:12px"><button class="btn check" data-check="${id}">Проверить</button></div><div class="feedback" id="${id}-fb"></div></div>`;
+    }
+
+    function renderTF(step,id) {
+      const vals = state.answers[id]?.values || {};
+      return `<div class="step"><p class="step-question">${esc(step.q)}</p><div class="options">${step.s.map((row,i) => `<label class="option"><input type="checkbox" data-tf="${i}" data-id="${id}" ${vals[i] === undefined ? "" : vals[i] ? "checked" : ""}><span>${esc(row[0])}</span></label>`).join("")}</div>
+        <div class="controls" style="margin-top:12px"><button class="btn check" data-check="${id}">Проверить</button></div><div class="feedback" id="${id}-fb"></div></div>`;
+    }
+
+    function renderSlider(step,id) {
+      const vals = state.answers[id]?.values || {};
+      return `<div class="step"><p class="step-question">${esc(step.q)}</p><p style="color:var(--muted);margin-top:-8px">${esc(step.h)}</p>${step.i.map((item,i) => `<div class="slider-row"><label>${esc(item.n)}</label><input type="range" min="${step.min}" max="${step.max}" value="${vals[i] ?? (item.r ? Math.round((item.r[0]+item.r[1])/2) : step.min)}" data-slider="${i}" data-id="${id}"><output>${vals[i] ?? ""}</output></div>`).join("")}
+        <div class="controls"><button class="btn check" data-check="${id}">Проверить</button></div><div class="feedback" id="${id}-fb"></div></div>`;
+    }
+
+    function renderSim(step,id) {
+      const selected = state.answers[id]?.selected || [];
+      return `<div class="step"><p class="step-question">${esc(step.q)}</p><div class="sim-grid">${step.p.map((p,i) => `<div class="post"><input type="checkbox" id="${id}-${i}" data-sim="${i}" data-id="${id}" ${selected.includes(i) ? "checked" : ""}><label for="${id}-${i}">${esc(p[0])}<small>${esc(p[1])}</small></label></div>`).join("")}</div>
+        <div class="controls" style="margin-top:12px"><button class="btn" data-sim-update="${id}">Обновить ленту</button><button class="btn check" data-check="${id}">Проверить</button></div><div class="feedback" id="${id}-fb"></div></div>`;
+    }
+
+    function renderMC(step,id) {
+      const ans = state.answers[id]?.value;
+      return `<div class="step"><p class="step-question">${esc(step.q)}</p><div class="options">${step.o.map((o,i) => `<label class="option"><input type="radio" name="${id}" data-mc="${i}" data-id="${id}" ${ans === i ? "checked" : ""}><span>${esc(o)}</span></label>`).join("")}</div>
+        <div class="controls" style="margin-top:12px"><button class="btn check" data-check="${id}">Проверить</button></div><div class="feedback" id="${id}-fb"></div></div>`;
+    }
+
+    function renderMatch(step,id) {
+      const vals = state.answers[id]?.values || {};
+      const options = [...new Set(step.p.map(p => p[1]))];
+      return `<div class="step"><p class="step-question">${esc(step.q)}</p>${step.p.map((p,i) => `<div class="match-row"><span>${esc(p[0])}</span><span>→</span><select data-match="${i}" data-id="${id}"><option value="">Выберите подпись</option>${options.map(o => `<option${vals[i] === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`).join("")}
+        <div class="controls"><button class="btn check" data-check="${id}">Проверить</button></div><div class="feedback" id="${id}-fb"></div></div>`;
+    }
+
+    function renderPick(step,id) {
+      const vals = state.answers[id]?.values || [];
+      return `<div class="step"><p class="step-question">${esc(step.q)}</p><div class="options">${step.o.map((o,i) => `<label class="option"><input type="checkbox" data-pick="${i}" data-id="${id}" ${vals.includes(i) ? "checked" : ""}><span>${esc(o)}</span></label>`).join("")}</div>
+        <div class="controls" style="margin-top:12px"><button class="btn check" data-check="${id}">Проверить</button></div><div class="feedback" id="${id}-fb"></div></div>`;
+    }
+
+    function bindStepControls(task) {
+      document.querySelectorAll("textarea[data-id]").forEach(t => t.oninput = () => { state.answers[t.dataset.id] = t.value; save(); });
+      document.querySelectorAll("[data-slider]").forEach(r => { r.oninput = () => { r.nextElementSibling.textContent = r.value; }; r.onchange = () => { const id=r.dataset.id,i=Number(r.dataset.slider); state.answers[id] ||= {}; state.answers[id].values ||= {}; state.answers[id].values[i]=Number(r.value); save(); }; });
+      document.querySelectorAll("[data-fill]").forEach(s => s.onchange = () => { const id=s.dataset.id; state.answers[id] ||= {}; state.answers[id].values ||= {}; state.answers[id].values[Number(s.dataset.fill)] = s.value; save(); });
+      document.querySelectorAll("[data-tf]").forEach(c => c.onchange = () => { const id=c.dataset.id,i=Number(c.dataset.tf); state.answers[id] ||= {}; state.answers[id].values ||= {}; state.answers[id].values[i]=c.checked; save(); });
+      document.querySelectorAll("[data-mc]").forEach(r => r.onchange = () => { const id=r.dataset.id; state.answers[id]={value:Number(r.dataset.mc)}; save(); });
+      document.querySelectorAll("[data-match]").forEach(s => s.onchange = () => { const id=s.dataset.id,i=Number(s.dataset.match); state.answers[id] ||= {}; state.answers[id].values ||= {}; state.answers[id].values[i]=s.value; save(); });
+      document.querySelectorAll("[data-pick]").forEach(c => c.onchange = () => { const id=c.dataset.id; state.answers[id] ||= {}; state.answers[id].values=[...document.querySelectorAll(`[data-pick][data-id="${id}"]:checked`)].map(x=>Number(x.dataset.pick)); save(); });
+      document.querySelectorAll("[data-sim]").forEach(c => c.onchange = () => { const id=c.dataset.id; const checked=[...document.querySelectorAll(`[data-sim][data-id="${id}"]:checked`)]; if(checked.length>5){c.checked=false;return;} state.answers[id] ||= {}; state.answers[id].selected=checked.map(x=>Number(x.dataset.sim)); save(); });
+      bindSort();
+      bindOrder();
+      bindSimUpdate();
+      document.querySelectorAll("[data-check]").forEach(b => b.onclick = () => checkStep(b.dataset.check));
+      restoreSort();
+      updateProgress();
+    }
+
+    function bindSort() {
+      let selected = null;
+      document.querySelectorAll(".word-card").forEach(card => card.onclick = () => {
+        document.querySelectorAll(`.word-card[data-id="${card.dataset.id}"]`).forEach(c => c.classList.remove("selected"));
+        card.classList.add("selected"); selected = card;
+      });
+      document.querySelectorAll(".bucket").forEach(bucket => bucket.onclick = () => {
+        if (!selected) return;
+        const id=bucket.dataset.id;
+        state.answers[id] ||= {}; state.answers[id].buckets ||= {};
+        state.answers[id].buckets[selected.dataset.card]=Number(bucket.dataset.bucket);
+        bucket.querySelector(".bucket-items").appendChild(selected); selected.classList.remove("selected"); selected.classList.add("assigned"); selected=null; save();
+      });
+    }
+
+    function restoreSort() {
+      document.querySelectorAll(".bucket").forEach(bucket => {
+        const id=bucket.dataset.id, buckets=state.answers[id]?.buckets;
+        if (!buckets) return;
+        for (const [cardIndex,bucketIndex] of Object.entries(buckets)) {
+          if (Number(bucketIndex) === Number(bucket.dataset.bucket)) {
+            const card=document.querySelector(`.word-card[data-id="${id}"][data-card="${cardIndex}"]`);
+            if(card){bucket.querySelector(".bucket-items").appendChild(card);card.classList.add("assigned");}
+          }
+        }
+      });
+    }
+
+    function bindOrder() {
+      document.querySelectorAll("[data-up],[data-down]").forEach(b => b.onclick = () => {
+        const list=b.closest(".order-list"), rows=[...list.querySelectorAll(".order-row")], idx=b.dataset.up !== undefined ? Number(b.dataset.up) : Number(b.dataset.down), down=b.dataset.down !== undefined;
+        const target=down ? idx+1 : idx-1;
+        if(target<0 || target>=rows.length)return;
+        if(down){rows[idx].after(rows[target]);}else{rows[target].after(rows[idx]);}
+        rows.forEach((r,i)=>r.querySelector(".order-num").textContent=i+1);
+        const id=list.dataset.id; state.answers[id]={items:[...list.querySelectorAll(".order-row")].map(r=>r.dataset.value)}; save();
+      });
+    }
+
+    function bindSimUpdate() {
+      document.querySelectorAll("[data-sim-update]").forEach(b => b.onclick=()=>{
+        const id=b.dataset.simUpdate;
+        const step=findStep(id);
+        const checked=[...document.querySelectorAll(`[data-sim][data-id="${id}"]:checked`)].map(x=>Number(x.dataset.sim));
+        if(checked.length<1){showFeedback(id,"Отметьте хотя бы один пост.",false);return;}
+        const cats=checked.map(i=>step.p[i][1]);
+        const counts={}; cats.forEach(c=>counts[c]=(counts[c]||0)+1);
+        const fav=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+        showFeedback(id,`Обновлена лента: больше постов из темы «${fav}» и меньше постов из других тем.`,true);
+      });
+    }
+
+    function findStep(id) {
+      const parts=id.split("-"); // role-task-step, Russian text is only in state
+      const role=Number(parts[0]), task=Number(parts[1]), step=Number(parts.slice(2).join("-"));
+      return window.TEAMS[state.team].tasks[role][task].s[step];
+    }
+
+    function checkStep(id) {
+      const task=window.TEAMS[state.team].tasks[state.role][state.task];
+      const stepIndex=task.s.findIndex((_,i)=>answerId(state.role,state.task,i)===id);
+      const step=task.s[stepIndex], ans=state.answers[id];
+      let ok=false;
+      if(step.k==="sort"){ const buckets=ans?.buckets||{}; ok=step.cards.every((_,i)=>buckets[i]===step.a[i]); }
+      else if(step.k==="order"){ const items=ans?.items; ok=items ? items.every((v,i)=>v===step.i[i]) : false; }
+      else if(step.k==="fill"){ const vals=ans?.values||{}; const correct=["689 003","неделю","позитивных или негативных","информированное согласие"]; ok=correct.every((v,i)=>vals[i]===v); }
+      else if(step.k==="tf"){ const vals=ans?.values||{}; ok=step.s.every((row,i)=>Boolean(vals[i])===row[1]); }
+      else if(step.k==="slider"){
+        const vals=ans?.values||{};
+        ok=step.i.every((item,i)=>{ const v=vals[i]; return v!==undefined && (!item.r || (v>=item.r[0]&&v<=item.r[1])); });
+      }
+      else if(step.k==="sim"){ ok=(ans?.selected?.length||0)===5; }
+      else if(step.k==="mc"){ ok=ans?.value===step.a; }
+      else if(step.k==="match"){ const vals=ans?.values||{}; ok=step.p.every((p,i)=>vals[i]===p[1]); }
+      else if(step.k==="pick"){ const vals=ans?.values||[]; ok=step.a.length===vals.length && step.a.every(v=>vals.includes(v)); }
+      if(ok){ state.checked[id]=true; save(); showFeedback(id,`Верно. ${step.key || ""}`,true); }
+      else { delete state.checked[id]; save(); showFeedback(id,"Есть неточности. Попробуйте изменить ответ.",false); }
+      updateProgress(); updateTaskDone();
+    }
+
+    function showFeedback(id,text,ok) {
+      const fb=document.getElementById(`${id}-fb`);
+      if(!fb)return;
+      fb.className=`feedback ${ok?"ok":"try"}`; fb.textContent=text;
+    }
+
+    function updateTaskDone() {
+      const tasks=document.querySelectorAll("[data-task]");
+      const role=state.role;
+      tasks.forEach((b,idx)=>{
+        const task=window.TEAMS[state.team].tasks[role][idx];
+        const done=task.s.every((_,si)=>state.checked[answerId(role,idx,si)] || task.s[si].k==="open");
+        b.classList.toggle("done",done);
+      });
+    }
+
+    function report() {
+      const team=window.TEAMS[state.team], roleName=window.ROLES[state.role][0];
+      let text=`Веб-квест «Фильтр»: итоговый отчёт\nКоманда: ${team.n}\nРоль: ${roleName}\nПродукт: ${team.p}\n\n`;
+      let score=0,total=0;
+      team.tasks[state.role].forEach((task,ti)=>{
+        text+=`## ${task.t}\n`;
+        task.s.forEach((step,si)=>{
+          const id=answerId(state.role,ti,si);
+          const ans=state.answers[id];
+          let human="";
+          if(step.k==="open") human=ans||"Ответ не введён";
+          else if(ans?.values) human=JSON.stringify(ans.values);
+          else if(ans?.items) human=ans.items.join(" → ");
+          else if(ans?.selected) human=ans.selected.map(i=>step.p[i][0]).join("; ");
+          else if(ans?.buckets) human=Object.entries(ans.buckets).map(([i,b])=>`${step.cards[i]} — ${step.b[b]}`).join("; ");
+          else if(ans?.value!==undefined) human=step.o[ans.value];
+          else human="Ответ не заполнен";
+          text+=`- ${step.q}: ${human}\n`;
+          if(step.k!=="open"){total+=step.w||1;if(state.checked[id])score+=step.w||1;}
+        });
+        text+="\n";
+      });
+      text+=`Автопроверенные баллы: ${score} из ${total}\n`;
+      app.innerHTML=`<button class="back" id="back">← К заданиям</button><div class="eyebrow">Итог работы</div><h1 style="font-size:clamp(34px,6vw,58px)">Отчёт готов</h1><div class="report" id="reportText">${esc(text)}</div><div class="controls" style="margin-top:14px"><button class="btn" id="copyBtn">Скопировать отчёт</button><button class="btn secondary" id="mailBtn">Отправить по почте</button></div>`;
+      document.getElementById("back").onclick=workspace;
+      document.getElementById("copyBtn").onclick=async()=>{await navigator.clipboard.writeText(text);document.getElementById("copyBtn").textContent="Скопировано";};
+      document.getElementById("mailBtn").onclick=()=>{location.href=`mailto:?subject=${encodeURIComponent("Отчёт: "+team.p)}&body=${encodeURIComponent(text)}`;};
+      updateProgress();
+    }
+
+    window.addEventListener("beforeunload", save);
+    home();
+  </script>
+</body>
+</html>
